@@ -188,7 +188,7 @@ async function start(directory, port = 18765, options = {}) {
           const input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
           if (route === 'config') return send(200, await ai.saveConfig(input));
           if (route === 'preview') return send(200, await ai.preview(input));
-          if (route === 'generate') return send(202, await ai.generate(input.previewId));
+          if (route === 'generate') return send(202, await ai.generate(input.previewId, input.consent));
         }
         return send(400, { error: '复盘请求无效，请从工作台操作' });
       }

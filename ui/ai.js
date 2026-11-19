@@ -73,6 +73,7 @@
       element('p','作品范围：'+rangeText(report.packet.selection)),
       element('p','生成时间 '+when(report.createdAt)+' · 数据快照 '+when(report.packet.createdAt)+' · '+report.service+' / '+report.model),
       element('p',report.result.summary),element('h4','本地计算的数据概况'),factsTable(report.packet));
+    if(report.endpoint)target.insertBefore(element('p','模型接口：'+report.endpoint),target.children[3]);
     const ranks=element('details');ranks.append(element('summary','查看各指标领先作品（本地排序）'));
     for(const metric of report.packet.payload.statistics){
       const list=element('ol');
@@ -133,7 +134,7 @@
       preview=prepared;config=preview.config;
       $('ai-preview-panel').hidden=false;
       $('ai-destination').textContent=preview.destination.endpoint?'发送到：'+preview.destination.name+' · '+preview.destination.endpoint+' · 模型 '+preview.destination.model:'尚未配置模型；本次仅预览，不会发送。';
-      $('ai-preview-summary').textContent='本机已收录 '+preview.totalArchived+' 条，本次筛选 '+preview.payload.works.length+' 条。将发送账号名称、平台、标题（每条最多 200 字）、日期、已取得的指标和你填写的业务背景，约 '+Math.ceil(new TextEncoder().encode(JSON.stringify(preview.payload)).byteLength/1024)+' KB 文本；不发送账号 ID、作品链接、封面、Cookie、登录凭证或模型密钥。'+(preview.missingDateExcluded?'有 '+preview.missingDateExcluded+' 条发布时间未知的作品未纳入日期筛选。':'');
+      $('ai-preview-summary').textContent='本机已收录 '+preview.totalArchived+' 条，本次筛选 '+preview.payload.works.length+' 条。将发送账号名称、平台、标题（每条最多 200 字）、日期、已取得的指标和你填写的业务背景，约 '+Math.ceil(new TextEncoder().encode(JSON.stringify(preview.payload)).byteLength/1024)+' KB 文本。不发送账号 ID、作品链接、封面、Cookie 或平台登录凭证；模型密钥仅用于向所选服务鉴权，不放进分析正文或报告。'+(preview.missingDateExcluded?'有 '+preview.missingDateExcluded+' 条发布时间未知的作品未纳入日期筛选。':'');
       $('ai-preview-facts').replaceChildren(factsTable(preview));listText($('ai-preview-warnings'),preview.warnings);
       $('ai-payload').textContent=JSON.stringify(preview.payload,null,2);updateGenerate();status('数据预览已就绪，快照时间 '+when(preview.createdAt)+'。'+(config.configured?'确认目的地和内容后，勾选并点击「发送并生成复盘」。':'请先完成模型配置，再重新预览。'));
     }catch(error){if(epoch===opening){resetPreview();status('无法准备复盘：'+error.message);}}
@@ -144,7 +145,7 @@
     if(busy || !preview || !$('ai-consent').checked || !config?.configured)return;
     const approved=preview;
     setBusy(true);status('正在请求模型生成复盘，通常需要几十秒，最多等待两分钟…');
-    try{const job=await post('generate',{previewId:approved.id});approved.jobId=job.id;jobId=job.id;clearTimeout(pollTimer);pollJob();}
+    try{const job=await post('generate',{previewId:approved.id,consent:true});approved.jobId=job.id;jobId=job.id;clearTimeout(pollTimer);pollJob();}
     catch(error){setBusy(false);status('未能开始生成：'+error.message);}
   };
   $('ai-history-refresh').onclick=()=>loadHistory().catch(error=>status('历史读取失败：'+error.message));

@@ -69,7 +69,7 @@ test('preview does not call a model; one approved snapshot creates one report, p
   assert(!JSON.stringify(await service.publicConfig()).includes('sensitive-key-fixture'));
   assert(!(await fs.readFile(path.join(directory,'ai-config.json'),'utf8')).includes('sensitive-key-fixture'));
   const preview=await service.preview(selection);assert.equal(calls,0);
-  const [first,second]=await Promise.all([service.generate(preview.id),service.generate(preview.id)]);assert.equal(first.id,second.id);
+  const [first,second]=await Promise.all([service.generate(preview.id,true),service.generate(preview.id,true)]);assert.equal(first.id,second.id);
   assert.equal((await service.publicConfig()).activeJobId,first.id);
   store.accounts['douyin:own'].items['id:a'].metrics.plays.value=90000;
   const job=await complete(service,first.id);assert.equal(job.state,'completed');assert.equal(calls,1);
@@ -92,8 +92,8 @@ test('changing the destination invalidates consent, untrusted model errors are r
   await service.saveConfig({name:'本地测试',endpoint:'http://127.0.0.1:12345/v1/chat/completions',model:'mock'});
   const old=await service.preview(selection);
   await service.saveConfig({name:'本地测试',endpoint:'http://127.0.0.1:12346/v1/chat/completions',model:'mock'});
-  await assert.rejects(service.generate(old.id),/配置已改变/);assert.equal(calls,0);
-  const preview=await service.preview(selection),job=await service.generate(preview.id),done=await complete(service,job.id);
+  await assert.rejects(service.generate(old.id,true),/配置已改变/);assert.equal(calls,0);
+  const preview=await service.preview(selection),job=await service.generate(preview.id,true),done=await complete(service,job.id);
   assert.equal(done.state,'failed');assert(!done.error.includes('sensitive-key-fixture'));assert.equal(service.list('douyin:own').length,0);
  }finally{service.close();await fs.rm(directory,{recursive:true,force:true});}
 });
@@ -106,7 +106,8 @@ test('AI HTTP routes enforce origin and the full preview/generate/history flow s
   assert.equal((await post('config',{name:'本地测试',endpoint:'http://127.0.0.1:12345/v1/chat/completions',model:'mock'},'https://untrusted.invalid')).status,403);
   assert.equal((await post('config',{name:'本地测试',endpoint:'http://127.0.0.1:12345/v1/chat/completions',model:'mock'})).status,200);
   const preview=await(await post('preview',selection)).json();assert.equal(calls,0);
-  const job=await(await post('generate',{previewId:preview.id})).json();
+  assert.equal((await post('generate',{previewId:preview.id})).status,400);assert.equal(calls,0);
+  const job=await(await post('generate',{previewId:preview.id,consent:true})).json();
   let done;for(let i=0;i<100;i++){done=await(await fetch(app.url+'api/ai/job?id='+job.id)).json();if(done.state!=='running')break;await delay(10);}
   assert.equal(done.state,'completed');assert.equal(calls,1);
   const history=await(await fetch(app.url+'api/ai/reports?accountKey=douyin%3Aown')).json();assert.equal(history.reports.length,1);
@@ -127,10 +128,10 @@ test('unverifiable model evidence cannot be committed as a successful report, an
  const service=createReviewService(directory,{getStore:fixture,now:()=>time,request:async()=>{calls++;const invalid=result();invalid.highlights[0].evidence=['W999:plays'];return response(invalid);}});
  try{
   await service.saveConfig({name:'本地模拟',endpoint:'http://127.0.0.1:12345/v1/chat/completions',model:'mock'});
-  const approved=await service.preview(selection);const job=await service.generate(approved.id);const done=await complete(service,job.id);
+  const approved=await service.preview(selection);const job=await service.generate(approved.id,true);const done=await complete(service,job.id);
   assert.equal(done.state,'failed');assert.match(done.error,/之外/);assert.equal(service.list('douyin:own').length,0);
   assert.equal((await fs.readdir(path.join(directory,'ai-reports'))).length,0);
   const expired=await service.preview(selection);time+=30*60*1000+1;
-  await assert.rejects(service.generate(expired.id),/过期/);assert.equal(calls,1);
+  await assert.rejects(service.generate(expired.id,true),/过期/);assert.equal(calls,1);
  }finally{service.close();await fs.rm(directory,{recursive:true,force:true});}
 });

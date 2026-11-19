@@ -179,7 +179,8 @@ function createReviewService(directory, { getStore, secrets, request = fetch, no
     return JSON.parse(fs.readFileSync(path.join(reportsDirectory,id+'.json'),'utf8'));
   }
   function list(accountKey){return [...reports.values()].filter(r=>r.accountKey===accountKey).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,50);}
-  async function generate(id){
+  async function generate(id,consent=false){
+    if(consent!==true)throw Error('请先确认将本次预览数据发送到所列模型服务');
     const packet=previews.get(id);if(!packet || now()>packet.expiresAt)throw Error('预览已过期，请重新预览本次数据');
     if(packet.jobId)return jobs.get(packet.jobId);
     if(saving || active)throw Error('已有报告正在生成，请等待完成');
@@ -207,7 +208,7 @@ function createReviewService(directory, { getStore, secrets, request = fetch, no
         let body;try{body=JSON.parse(await boundedText(response));}catch(error){if(error.message.includes('过大'))throw error;throw Error('模型服务没有返回可识别的聊天响应');}
         const result=validateResult(body?.choices?.[0]?.message?.content,packet);
         const report={id:randomUUID(),accountKey:packet.selection.accountKey,platform:packet.selection.platform,
-          createdAt:new Date(now()).toISOString(),model:snapshot.model,service:snapshot.name,packet:{selection:packet.selection,payload:packet.payload,
+          createdAt:new Date(now()).toISOString(),model:snapshot.model,service:snapshot.name,endpoint:snapshot.endpoint,consentedAt:job.createdAt,packet:{selection:packet.selection,payload:packet.payload,
             evidence:packet.evidence,warnings:packet.warnings,createdAt:packet.createdAt,totalArchived:packet.totalArchived,missingDateExcluded:packet.missingDateExcluded},result};
         await atomic(path.join(reportsDirectory,report.id+'.json'),report);
         reports.set(report.id,{id:report.id,accountKey:report.accountKey,platform:report.platform,accountName:packet.payload.account.name,
