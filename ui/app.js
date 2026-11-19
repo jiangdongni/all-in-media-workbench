@@ -293,9 +293,9 @@ function renderAutomation() {
   $('schedule-interval').value = String(data.schedule.intervalMinutes);
   $('open-at-login').checked = data.startup?.enabled === true;
   $('open-at-login').disabled = !data.startup?.supported;
-  $('startup-hint').textContent = data.startup?.supported
-    ? '登录 Windows 后自动启动，不用每次手动打开。'
-    : '开机启动需在 Windows 桌面版中设置；当前调试服务不支持此选项。';
+  $('startup-hint').textContent = data.startup?.note || (data.startup?.supported
+    ? '登录电脑后自动启动，不用每次手动打开。'
+    : '请在桌面版中设置开机启动，当前调试服务不支持此选项。');
   $('schedule-next').textContent = !data.schedule.enabled ? '自动采集已关闭；你仍可随时点「同步数据」。'
     : '下次自动采集：' + when(data.schedule.nextRunAt) + '。保存或更改频次后开始计时。';
 }

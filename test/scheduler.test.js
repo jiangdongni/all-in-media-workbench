@@ -61,7 +61,7 @@ test('startup uses the portable executable and reflects OS errors', () => {
   let state = false, last;
   const app = { isPackaged:true, getLoginItemSettings: () => ({ openAtLogin:state }),
     setLoginItemSettings: value => { last = value; state = value.openAtLogin; } };
-  const startup = createStartup(app, 'D:/ALL IN/ALL-IN.exe');
+  const startup = createStartup(app, 'D:/ALL IN/ALL-IN.exe', { platform: 'win32' });
   startup.set(true); assert.equal(startup.get().enabled,true); assert.equal(last.path,'D:/ALL IN/ALL-IN.exe');
   startup.set(false); assert.equal(startup.get().enabled,false);
   app.setLoginItemSettings = () => {};

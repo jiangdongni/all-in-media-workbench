@@ -214,7 +214,7 @@ async function start(directory, port = 18765, options = {}) {
         settingsBusy = true;
         try {
           if (input.openAtLogin !== undefined) {
-            if (!startupState().supported) throw new Error('请在 Windows 桌面版中设置开机自动启动');
+            if (!startupState().supported) throw new Error('请在支持开机启动的桌面版中设置此选项');
             await options.startup.set(input.openAtLogin);
           }
           const previous = scheduleSettings(store.schedule);

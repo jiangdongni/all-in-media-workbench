@@ -1,6 +1,6 @@
 {
   "name": "creator-local-workbench",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "ALL IN 自媒体数据聚合平台",
   "private": true,
   "main": "desktop/main.js",
@@ -8,11 +8,15 @@
     "start": "electron .",
     "test": "node --test test/*.test.js",
     "dist": "node edge/build.js && electron-builder --win nsis portable --x64",
-    "build:extension": "node edge/build.js"
+    "build:extension": "node edge/build.js",
+    "dist:mac": "node edge/build.js && electron-builder --mac dmg --x64 --arm64 --publish never",
+    "dist:linux": "node edge/build.js && electron-builder --linux AppImage deb --x64 --publish never",
+    "dist:win-arm64": "node edge/build.js && electron-builder --win nsis --arm64 --publish never"
   },
   "devDependencies": {
     "electron": "45.3.3",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "fflate": "^0.8.3"
   },
   "build": {
     "appId": "local.creator.workbench",
@@ -33,10 +37,30 @@
     },
     "portable": {
       "artifactName": "ALL-IN-${version}-${arch}-Portable.${ext}"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.business",
+      "identity": null,
+      "hardenedRuntime": false,
+      "artifactName": "ALL-IN-${version}-macOS-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "executableName": "all-in",
+      "maintainer": "ALL IN",
+      "artifactName": "ALL-IN-${version}-Linux-${arch}.${ext}"
     }
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
+  },
+  "author": {
+    "name": "ALL IN"
   }
 }

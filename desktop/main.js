@@ -1,6 +1,6 @@
-const { app, BrowserWindow, dialog, shell } = require('electron');
+const { app, BrowserWindow, dialog } = require('electron');
 const { start } = require('./server');
-const { createEdgeWakeup } = require('./edge-launcher');
+const { createEdgeWakeup, openEdge } = require('./edge-launcher');
 const { createStartup } = require('./startup');
 const dataArgument = process.argv.find(value => value.startsWith('--data-dir='));
 
@@ -9,7 +9,7 @@ else {
   app.whenReady().then(async () => {
     const { url } = await start(dataArgument ? dataArgument.slice('--data-dir='.length) : app.getPath('userData'), 18765, {
       startup: createStartup(app),
-      ensureConnectorBrowser: createEdgeWakeup({ launch: () => shell.openExternal('microsoft-edge:about:blank') })
+      ensureConnectorBrowser: createEdgeWakeup()
     });
     const window = new BrowserWindow({
       width: 1320, height: 860, minWidth: 880, minHeight: 600, backgroundColor: '#f6f5f1',
@@ -19,7 +19,7 @@ else {
     const loginPages = new Set(['https://creator.douyin.com/creator-micro/content/manage',
       'https://creator.xiaohongshu.com/new/note-manager', 'https://channels.weixin.qq.com/platform/post/list', 'https://mp.weixin.qq.com/']);
     window.webContents.setWindowOpenHandler(({ url }) => {
-      if (loginPages.has(url)) shell.openExternal('microsoft-edge:' + url);
+      if (loginPages.has(url)) openEdge(url).catch(error => dialog.showErrorBox('无法打开平台', error.message));
       return { action: 'deny' };
     });
     window.webContents.on('will-navigate', (event, destination) => {
