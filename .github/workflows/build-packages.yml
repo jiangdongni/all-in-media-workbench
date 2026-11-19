@@ -1,34 +1,18 @@
 name: Build cross-platform test packages
 on:
   workflow_dispatch:
+    inputs:
+      linux_only:
+        description: Rebuild only Linux x64
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
   build:
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - runner: windows-2022
-            platform: win32
-            arch: x64
-            build: --win nsis --x64
-          - runner: windows-11-arm
-            platform: win32
-            arch: arm64
-            build: --win nsis --arm64
-          - runner: macos-15
-            platform: darwin
-            arch: arm64
-            build: --mac dmg --arm64
-          - runner: macos-15-intel
-            platform: darwin
-            arch: x64
-            build: --mac dmg --x64
-          - runner: ubuntu-24.04
-            platform: linux
-            arch: x64
-            build: --linux AppImage deb --x64
+      matrix: ${{ fromJSON(inputs.linux_only && '{"include":[{"runner":"ubuntu-24.04","platform":"linux","arch":"x64","build":"--linux AppImage deb --x64"}]}' || '{"include":[{"runner":"windows-2022","platform":"win32","arch":"x64","build":"--win nsis --x64"},{"runner":"windows-11-arm","platform":"win32","arch":"arm64","build":"--win nsis --arm64"},{"runner":"macos-15","platform":"darwin","arch":"arm64","build":"--mac dmg --arm64"},{"runner":"macos-15-intel","platform":"darwin","arch":"x64","build":"--mac dmg --x64"},{"runner":"ubuntu-24.04","platform":"linux","arch":"x64","build":"--linux AppImage deb --x64"}]}') }}
     name: ${{ matrix.platform }}-${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
