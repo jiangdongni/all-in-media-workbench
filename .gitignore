@@ -6,8 +6,11 @@ release/
 .env.*
 workbench.json
 workbench.json.*
+ai-config.json*
+ai-reports/
 *-user-data/
 live-validation/
 smoke-user-data/
 docs/*validation.json
 docs/reference-collection-audit.md
+docs/reference-ai-audit.md

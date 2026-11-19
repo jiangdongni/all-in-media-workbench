@@ -5,12 +5,13 @@ const { randomBytes } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
 const platforms = require('../edge/metrics');
 const { handleMcp } = require('./mcp');
+const { createReviewService } = require('./ai-review');
 const { intervals, settings: scheduleSettings, createScheduler } = require('./scheduler');
 
 const host = '127.0.0.1';
 const assets = {
   '/': ['index.html', 'text/html'], '/style.css': ['style.css', 'text/css'],
-  '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript']
+  '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/ai.js': ['ai.js', 'text/javascript']
 };
 for (const [platform, extension] of Object.entries({ douyin: 'ico', xiaohongshu: 'ico', channels: 'png', wechat: 'png' })) {
   const filename = 'logos/' + platform + '.' + extension;
@@ -109,6 +110,7 @@ async function start(directory, port = 18765, options = {}) {
     pendingWrite = write.catch(() => {});
     return write;
   }
+  const ai = createReviewService(directory, { getStore: () => store, secrets: options.aiSecrets, request: options.aiRequest });
   let revision = 0;
   let connectorSeenAt = 0;
   let connectorVersion = '', connectorMode = '';
@@ -171,6 +173,25 @@ async function start(directory, port = 18765, options = {}) {
       return send(401, { error: '请在扩展中输入工作台连接码' });
     }
     try {
+      if (req.url.startsWith('/api/ai/')) {
+        const address = new URL(req.url, 'http://' + authority);
+        const route = address.pathname.slice('/api/ai/'.length);
+        if (req.method === 'GET') {
+          if (route === 'config') return send(200, await ai.publicConfig());
+          if (route === 'reports') return send(200, { reports: ai.list(address.searchParams.get('accountKey')) });
+          if (route === 'report') return send(200, ai.readReport(address.searchParams.get('id'), address.searchParams.get('accountKey')));
+          if (route === 'job') return send(200, ai.job(address.searchParams.get('id')));
+        }
+        if (req.method === 'POST' && origin === 'http://' + authority) {
+          const chunks = []; let bytes = 0;
+          for await (const chunk of req) { bytes += chunk.length; if (bytes > 16000) return send(413, { error: '复盘请求内容过大' }); chunks.push(chunk); }
+          const input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          if (route === 'config') return send(200, await ai.saveConfig(input));
+          if (route === 'preview') return send(200, await ai.preview(input));
+          if (route === 'generate') return send(202, await ai.generate(input.previewId));
+        }
+        return send(400, { error: '复盘请求无效，请从工作台操作' });
+      }
       if (req.url === '/mcp') {
         if (req.headers.authorization !== 'Bearer ' + store.mcpToken) {
           return send(401, { error: 'MCP 连接凭证无效，请从工作台数据接入页获取配置' });
@@ -325,6 +346,7 @@ async function start(directory, port = 18765, options = {}) {
     server.listen(port, host, resolve);
   });
   authority = host + ':' + server.address().port;
+  server.once('close', () => ai.close());
   const scheduleTimer = setInterval(() => tickSchedule().catch(() => {}), 15000);
   scheduleTimer.unref();
   server.once('close', () => clearInterval(scheduleTimer));

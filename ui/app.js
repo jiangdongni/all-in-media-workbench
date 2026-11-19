@@ -358,6 +358,7 @@ function renderSync() {
 }
 function render() {
   renderAutomation();
+  $('ai-open').hidden = view !== 'content';
   renderSync();
   const range = publicationRange();
   for (const key of ['overview', 'content', 'connections']) {
@@ -450,6 +451,7 @@ function render() {
   const filtered = rows(works);
   $('works-count').textContent = number.format(filtered.length) + ' 条作品';
   $('export').disabled = !filtered.length;
+  $('ai-open').disabled = !filtered.length || range.invalid;
   $('empty').hidden = range.invalid || !!filtered.length;
   $('empty').textContent = all.length ? '没有匹配的作品。' : '当前账号暂无作品。请在「数据接入」检查连接状态。';
   table.hidden = !filtered.length;

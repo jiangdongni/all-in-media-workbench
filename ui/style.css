@@ -261,3 +261,34 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--accent); }
   .controls input[type="search"] { width: 180px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* AI review */
+#ai-dialog { width: min(1040px, calc(100vw - 32px)); max-height: 90dvh; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 70px #0004; }
+#ai-dialog::backdrop { background: #16152680; }
+.ai-dialog-heading { position: sticky; top: 0; z-index: 4; background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 24px; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.ai-dialog-heading h2 { margin: 0; font-size: 21px; }
+.ai-dialog-heading p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+.ai-dialog-body { padding: 0 24px 24px; }
+.ai-note, #ai-config-note { color: var(--muted); font-size: 12px; line-height: 1.8; }
+.ai-section { margin-top: 20px; padding: 18px; border: 1px solid var(--border); border-radius: 12px; }
+.ai-section summary { cursor: pointer; color: var(--accent); }
+.ai-section h3 { margin: 0 0 12px; font-size: 16px; }
+.ai-section h4 { margin: 24px 0 12px; font-size: 14px; }
+.ai-section p, .ai-section li { line-height: 1.8; font-size: 13px; overflow-wrap: anywhere; }
+.ai-form { display: grid; gap: 12px; padding-top: 12px; }
+.ai-form label { display: grid; gap: 7px; font-size: 13px; }
+.ai-form input, .ai-form textarea { width: 100%; min-width: 0; }
+.ai-form textarea { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; resize: vertical; }
+.ai-form button { justify-self: start; }
+.ai-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+#ai-status, #ai-config-result { font-size: 13px; line-height: 1.8; color: var(--accent); overflow-wrap: anywhere; }
+#ai-payload { max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-raised); font-size: 11px; border-radius: 8px; padding: 14px; }
+.ai-section table { font-size: 12px; }
+.ai-section td, .ai-section th { padding: 10px 12px; }
+.ai-section td:first-child, .ai-section th:first-child { min-width: 150px; width: auto; padding-left: 12px; white-space: nowrap; }
+.ai-section td:last-child, .ai-section th:last-child { padding-right: 12px; }
+.ai-history-entry { display: block; width: 100%; text-align: left; white-space: normal; margin: 7px 0; font-size: 12px; }
+.ai-finding { padding: 14px; margin: 12px 0; border-radius: 10px; background: var(--surface-raised); }
+.ai-evidence { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.ai-evidence button { margin-top: 5px; font-size: 12px; }
+#ai-preview-warnings { padding-left: 20px; }
+@media (max-width: 700px) { .ai-dialog-heading { padding: 16px; } .ai-dialog-body { padding: 0 16px 16px; } .ai-section { padding: 12px; } }

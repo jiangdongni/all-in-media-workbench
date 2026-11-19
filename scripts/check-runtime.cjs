@@ -19,9 +19,10 @@ const { start } = require(archive + '/desktop/server.js');
     assert.equal(dashboard.accounts.length, 0);
     assert.equal(dashboard.status.length, 0);
     assert.equal(dashboard.schedule.enabled, false);
-    for (const asset of ['', 'app.js', 'style.css', 'theme.js', 'logos/douyin.ico', 'logos/channels.png', 'logos/wechat.png', 'logos/xiaohongshu.ico']) {
+    for (const asset of ['', 'app.js', 'ai.js', 'style.css', 'theme.js', 'logos/douyin.ico', 'logos/channels.png', 'logos/wechat.png', 'logos/xiaohongshu.ico']) {
       assert.equal((await fetch(app.url + asset)).status, 200);
     }
+    assert.equal((await read('api/ai/config')).configured, false);
     const saved = await fetch(app.url + 'api/settings', { method: 'POST', headers: {
       Origin: app.url.slice(0, -1), 'Content-Type': 'application/json'
     }, body: JSON.stringify({ enabled: true, intervalMinutes: 1440 }) });

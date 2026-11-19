@@ -1,13 +1,15 @@
-const { app, BrowserWindow, dialog } = require('electron');
+const { app, BrowserWindow, dialog, safeStorage } = require('electron');
 const { start } = require('./server');
 const { createEdgeWakeup, openEdge } = require('./edge-launcher');
 const { createStartup } = require('./startup');
+const { createAiSecrets } = require('./ai-secrets');
 const dataArgument = process.argv.find(value => value.startsWith('--data-dir='));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.whenReady().then(async () => {
     const { url } = await start(dataArgument ? dataArgument.slice('--data-dir='.length) : app.getPath('userData'), 18765, {
+      aiSecrets: createAiSecrets(safeStorage),
       startup: createStartup(app),
       ensureConnectorBrowser: createEdgeWakeup()
     });
