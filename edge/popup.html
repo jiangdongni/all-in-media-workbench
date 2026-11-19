@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>ALL IN 数据连接器</title><link rel="stylesheet" href="popup.css"><script src="popup.js" defer></script></head>
+<body>
+  <h1>ALL IN 数据连接器</h1>
+  <form id="pair">
+    <label for="token">工作台连接码</label>
+    <input id="token" type="password" autocomplete="off" required pattern="[a-f0-9]{36}">
+    <button type="submit">连接</button>
+  </form>
+  <p>自动采集的开关和频次，请到工作台「数据接入」中设置。</p>
+  <button id="sync">立即同步</button>
+  <p id="status" role="status"></p>
+</body>
+</html>

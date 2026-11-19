@@ -1,0 +1,42 @@
+{
+  "name": "creator-local-workbench",
+  "version": "0.3.0",
+  "description": "ALL IN 自媒体数据聚合平台",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "node edge/build.js && electron-builder --win nsis portable --x64",
+    "build:extension": "node edge/build.js"
+  },
+  "devDependencies": {
+    "electron": "45.3.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.creator.workbench",
+    "productName": "ALL IN 自媒体数据聚合平台",
+    "artifactName": "ALL-IN-${version}-${arch}-Setup.${ext}",
+    "files": [
+      "desktop/**",
+      "ui/**",
+      "edge/metrics.js",
+      "package.json"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "ALL-IN-${version}-${arch}-Portable.${ext}"
+    }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

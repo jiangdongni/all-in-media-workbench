@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALL IN 自媒体数据聚合平台</title><script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">IN</span><span>ALL IN<span class="brand-subtitle">自媒体数据聚合平台</span></span></div>
+    <nav aria-label="工作台">
+      <button id="overview" type="button" aria-current="page">数据总览</button>
+      <button id="content" type="button">各平台数据</button>
+      <button id="connections" type="button">数据接入</button>
+    </nav>
+    <section class="sidebar-connections" aria-labelledby="platform-status-heading">
+      <div class="sidebar-connections-heading"><h2 id="platform-status-heading">平台连接</h2><span id="platform-status-count"></span></div>
+      <ul id="platform-status-list"></ul>
+      <p id="connector-status"></p>
+    </section>
+    <div class="sidebar-footer">
+      <button id="theme-toggle" type="button" aria-label="切换到夜间模式">切换到夜间模式</button>
+    </div>
+  </aside>
+  <main>
+    <header>
+      <div><h1 id="heading">数据总览</h1><p id="summary"></p></div>
+      <div class="actions"><button id="sync" class="primary">同步数据</button></div>
+    </header>
+        <form id="export-form" class="actions" aria-label="按作品发布时间筛选和导出" hidden>
+          <div class="date-filter">
+            <span class="filter-caption">发布日期</span>
+            <label><span class="sr-only">发布起始日</span><input id="export-from" type="date" aria-label="发布起始日"></label>
+            <span class="date-separator">至</span>
+            <label><span class="sr-only">发布截止日</span><input id="export-to" type="date" aria-label="发布截止日"></label>
+            <button id="clear-dates" class="text-button" type="button" hidden>清除</button>
+          </div>
+          <button id="export" class="export-button" type="submit">导出 CSV</button>
+        </form>
+    <p id="notice" role="status"></p>
+    <section id="sync-progress" class="connection-card" hidden aria-label="本轮同步进度">
+      <ol id="sync-steps" aria-label="同步阶段"><li>等待连接器</li><li>正在采集</li><li>各平台结果</li></ol>
+      <h2 id="sync-heading" role="status"></h2>
+      <ul id="sync-results"></ul>
+    </section>
+    <p id="date-error" role="status" hidden>发布起始日不能晚于发布截止日。</p>
+    <section id="overview-panel" aria-label="各平台数据汇总">
+      <p id="reorder-help" class="sr-only">拖动卡片左上角的排序按钮调整顺序，也可聚焦按钮后使用方向键移动。</p>
+      <p id="reorder-status" class="sr-only" role="status"></p>
+      <div id="overview-platforms" class="overview-grid"></div>
+    </section>
+    <section id="connections-panel" hidden>
+      <section class="connection-card automation-card">
+        <h2>自动采集与开机启动</h2>
+        <p>设置好后，工作台会按时唤起 Edge 采集，不用一直开着浏览器。</p>
+        <form id="automation-form">
+          <label class="setting-check"><input id="schedule-enabled" type="checkbox"> 按时自动采集</label>
+          <label class="setting-frequency">采集频次 <select id="schedule-interval">
+            <option value="30">每半小时</option><option value="60">每 1 小时</option>
+            <option value="120">每 2 小时</option><option value="180">每 3 小时</option>
+            <option value="240">每 4 小时</option><option value="1440">每天一次（每隔 24 小时）</option>
+          </select></label>
+          <p id="schedule-next" role="status"></p>
+          <label class="setting-check"><input id="open-at-login" type="checkbox"> 开机后自动打开工作台</label>
+          <p id="startup-hint">登录 Windows 后自动启动，不用每次手动打开。</p>
+          <p>自动采集时，请保持工作台运行、电脑不休眠。平台提示登录或验证时，需要你完成后才能继续采集。</p>
+          <button id="automation-save" type="submit">保存设置</button>
+          <p id="automation-result" role="status"></p>
+        </form>
+      </section>
+      <section class="connection-card">
+      <h2>第一次使用，先做好这 3 步</h2>
+      <p class="setup-intro">只需设置一次。设置好后，平时点「同步数据」就行。</p>
+      <ol class="setup-steps">
+        <li>
+          <strong>在 Edge 里装好小插件</strong>
+          <p>Edge 就是微软浏览器。插件叫「ALL IN 自媒体数据连接器」，负责把平台数据传给工作台。</p>
+          <details class="setup-install">
+            <summary>还没装？点这里看安装步骤</summary>
+            <ol>
+              <li>打开 Edge，在顶部地址栏输入 <code>edge://extensions</code>，然后按回车。</li>
+              <li>打开页面上的「开发人员模式」，再点「加载解压缩的扩展」。</li>
+              <li>选择软件包里的连接器文件夹，名称为 <code>Edge-Connector</code> 或 <code>edge</code>。这个文件夹里应能看到 <code>manifest.json</code> 文件。</li>
+              <li>看到「ALL IN 自媒体数据连接器」，并且右边的开关已打开，就装好了。</li>
+            </ol>
+          </details>
+        </li>
+        <li>
+          <strong>把连接码填进插件</strong>
+          <p>点下面的「显示连接码」，把出现的一整串字母和数字复制下来。</p>
+          <div class="setup-pair"><button id="pair" type="button">显示连接码</button><code id="token" hidden></code></div>
+          <p>回到 Edge，点右上角的拼图图标「扩展」，再点 ALL IN 插件。把连接码粘贴到「工作台连接码」里，点「连接」。</p>
+          <p>插件显示「已连接本机工作台」，这一步就完成了。</p>
+        </li>
+        <li>
+          <strong>登录你要统计的平台</strong>
+          <p>点下面的平台名字，在打开的 Edge 页面里登录自己的账号。想统计哪个平台，就登录哪个。</p>
+          <div id="platform-login-links" class="platform-login-links" aria-label="打开平台并登录"></div>
+        </li>
+      </ol>
+      <div class="setup-daily">
+        <h3>以后怎么更新？点「同步数据」就行</h3>
+        <p>工作台会自动打开 Edge，在后台读取数据，采完后关闭自己打开的采集页。你不用自己打开四个平台，也不用去插件里再点一次。</p>
+        <p>左边提示「需要登录」或「等待验证」时，到对应平台完成登录或验证，再回来点「同步数据」。</p>
+        <p class="setup-auto-note">想让它自己更新？在本页「自动采集与开机启动」里打开自动采集，选择频次，再点「保存设置」。Edge 关了也能自动唤起。</p>
+      </div>
+      </section>
+      <section class="connection-card">
+      <h2>采集状态</h2><ul id="statuses"></ul>
+      </section>
+      <section class="connection-card">
+      <h2>连接 WorkBuddy 等 MCP 客户端</h2>
+      <p>在同一台电脑的 WorkBuddy 中添加自定义 MCP 连接器，导入下面的配置。连接后可查询账号、作品、指标汇总及趋势。使用时保持工作台运行。</p>
+      <button id="mcp-config-show" type="button">获取 MCP 配置</button>
+      <div id="mcp-config-panel" hidden>
+        <p>配置包含访问此工作台数据的凭证，请保存在自己的客户端中。</p>
+        <textarea id="mcp-config" rows="13" readonly aria-label="MCP 连接配置" spellcheck="false"></textarea>
+        <button id="mcp-config-copy" type="button">复制配置</button>
+        <button id="mcp-config-download" type="button">下载配置文件</button>
+      </div>
+      </section>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="content-toolbar">
+      <div id="platforms" class="platform-tabs" role="group" aria-label="内容平台"></div>
+      <div class="controls">
+        <label>账号 <select id="accounts"></select></label>
+        <label>搜索作品 <input id="search" type="search" placeholder="输入标题"></label>
+      </div>
+      </div>
+      <div id="metrics" class="cards"></div>
+      <section class="works">
+        <div class="section-heading"><h2>作品明细</h2><span id="works-count"></span></div>
+        <p id="empty" hidden>当前账号暂无作品。请在「数据接入」检查连接状态。</p>
+        <div class="table-scroll"><table id="works"><thead></thead><tbody></tbody></table></div>
+      </section>
+      <section id="detail" hidden>
+        <h2 id="work-title"></h2>
+        <p id="work-meta"></p>
+        <div id="work-trend">
+          <div class="controls">
+            <label>指标 <select id="metric"></select></label>
+            <label>来源 <select id="series"></select></label>
+          </div>
+          <canvas id="chart" width="840" height="165" role="img" aria-label="最近 30 天趋势"></canvas>
+          <div class="table-scroll"><table id="trend"><thead><tr><th scope="col">日期</th><th scope="col">数值</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

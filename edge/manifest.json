@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "ALL IN 自媒体数据连接器",
+  "version": "0.1.38",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:18765/*",
+    "https://creator.douyin.com/*",
+    "https://creator.xiaohongshu.com/*",
+    "https://channels.weixin.qq.com/*",
+    "https://mp.weixin.qq.com/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://creator.douyin.com/*",
+        "https://creator.xiaohongshu.com/*",
+        "https://channels.weixin.qq.com/*",
+        "https://mp.weixin.qq.com/*"
+      ],
+      "js": [
+        "generated/bridge.js"
+      ],
+      "world": "MAIN",
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://creator.douyin.com/*",
+        "https://creator.xiaohongshu.com/*",
+        "https://channels.weixin.qq.com/*",
+        "https://mp.weixin.qq.com/*"
+      ],
+      "js": [
+        "generated/content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
