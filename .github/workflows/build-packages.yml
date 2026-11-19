@@ -35,6 +35,6 @@ jobs:
       - name: Assemble package with connector and offline guide
         run: node scripts/package-share.js dist dist/share ${{ matrix.platform }} ${{ matrix.arch }}
       - name: Upload checked package to the draft test release
-        run: node scripts/upload-release.js v0.3.1 dist/share
+        run: node scripts/upload-release.js auto dist/share
         env:
           GITHUB_TOKEN: ${{ github.token }}

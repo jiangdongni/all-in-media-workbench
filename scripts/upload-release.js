@@ -3,7 +3,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 (async () => {
   const token = process.env.GITHUB_TOKEN, repository = process.env.GITHUB_REPOSITORY;
-  const tag = process.argv[2], directory = path.resolve(process.argv[3]);
+  const tag = process.argv[2] === 'auto' ? 'v' + require('../package.json').version : process.argv[2], directory = path.resolve(process.argv[3]);
   if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !/^v[\d.]+$/.test(tag)) throw Error('Release context missing');
   const headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'User-Agent': 'ALL-IN-build' };
   const response = await fetch('https://api.github.com/repos/' + repository + '/releases?per_page=100', { headers });

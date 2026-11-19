@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const archive = process.argv[2];
 const { start } = require(archive + '/desktop/server.js');
 (async () => {
@@ -10,6 +11,10 @@ const { start } = require(archive + '/desktop/server.js');
   try {
     app = await start(directory, 0);
     const read = route => fetch(app.url + route).then(response => response.json());
+    for (const file of ['ui/index.html', 'ui/style.css']) {
+      const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+      assert.equal(hash(fs.readFileSync(archive + '/' + file)), hash(fs.readFileSync(path.join(__dirname, '..', file))), 'Packaged UI differs from source: ' + file);
+    }
     const dashboard = await read('api/dashboard');
     assert.equal(dashboard.accounts.length, 0);
     assert.equal(dashboard.status.length, 0);
@@ -33,6 +38,6 @@ const { start } = require(archive + '/desktop/server.js');
     assert.equal(after.schedule.enabled, true);
     assert.equal(after.schedule.intervalMinutes, 1440);
     console.log(JSON.stringify({ packagedRuntime: 'passed', platform: process.platform, arch: process.arch,
-      emptyUser: true, assets: true, schedulePersistence: true, independentCredentials: true }));
+      emptyUser: true, assets: true, uiMatchesSource: true, schedulePersistence: true, independentCredentials: true }));
   } finally { if (app?.server.listening) await new Promise(resolve => app.server.close(resolve)); }
 })().catch(error => { console.error(error.message); process.exitCode = 1; });
