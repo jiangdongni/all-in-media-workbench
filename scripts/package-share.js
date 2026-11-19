@@ -23,7 +23,7 @@ for (const entry of manifest.content_scripts) for (const script of entry.js) {
 }
 const binaries = platform === 'win32' ? [`ALL-IN-${version}-${arch}-Setup.exe`]
   : platform === 'darwin' ? [`ALL-IN-${version}-macOS-${arch}.dmg`]
-  : [`ALL-IN-${version}-Linux-${arch}.AppImage`, `ALL-IN-${version}-Linux-${arch}.deb`];
+  : [`ALL-IN-${version}-Linux-x86_64.AppImage`, `ALL-IN-${version}-Linux-amd64.deb`];
 for (const file of binaries) copy(path.join(binaryDirectory, file), path.join(target, file));
 for (const file of ['使用教程.html', '快速开始.txt']) copy(path.join(root, 'docs', file), path.join(target, file));
 copy(path.join(root, 'CHANGELOG.md'), path.join(target, '更新记录.md'));
