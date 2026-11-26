@@ -19,7 +19,7 @@ const { start } = require(archive + '/desktop/server.js');
     assert.equal(dashboard.accounts.length, 0);
     assert.equal(dashboard.status.length, 0);
     assert.equal(dashboard.schedule.enabled, false);
-    for (const asset of ['', 'app.js', 'ai.js', 'style.css', 'theme.js', 'logos/douyin.ico', 'logos/channels.png', 'logos/wechat.png', 'logos/xiaohongshu.ico']) {
+    for (const asset of ['', 'app.js', 'ai.js', 'ai-report-text.js', 'style.css', 'theme.js', 'logos/douyin.ico', 'logos/channels.png', 'logos/wechat.png', 'logos/xiaohongshu.ico']) {
       assert.equal((await fetch(app.url + asset)).status, 200);
     }
     assert.equal((await read('api/ai/config')).configured, false);

@@ -6,12 +6,14 @@ const { setTimeout: delay } = require('node:timers/promises');
 const platforms = require('../edge/metrics');
 const { handleMcp } = require('./mcp');
 const { createReviewService } = require('./ai-review');
+const { createCompetitorService } = require('./competitors');
 const { intervals, settings: scheduleSettings, createScheduler } = require('./scheduler');
 
 const host = '127.0.0.1';
 const assets = {
   '/': ['index.html', 'text/html'], '/style.css': ['style.css', 'text/css'],
-  '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/ai.js': ['ai.js', 'text/javascript']
+  '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/ai.js': ['ai.js', 'text/javascript'],
+  '/ai-report-text.js': ['ai-report-text.js', 'text/javascript'], '/competitors.js':['competitors.js','text/javascript']
 };
 for (const [platform, extension] of Object.entries({ douyin: 'ico', xiaohongshu: 'ico', channels: 'png', wechat: 'png' })) {
   const filename = 'logos/' + platform + '.' + extension;
@@ -111,6 +113,7 @@ async function start(directory, port = 18765, options = {}) {
     return write;
   }
   const ai = createReviewService(directory, { getStore: () => store, secrets: options.aiSecrets, request: options.aiRequest });
+  const competitors = createCompetitorService(directory,{secrets:options.aiSecrets,request:options.competitorRequest});
   let revision = 0;
   let connectorSeenAt = 0;
   let connectorVersion = '', connectorMode = '';
@@ -173,6 +176,16 @@ async function start(directory, port = 18765, options = {}) {
       return send(401, { error: '请在扩展中输入工作台连接码' });
     }
     try {
+      if(req.url==='/api/competitors' && req.method==='GET')return send(200,competitors.dashboard());
+      if(req.url.startsWith('/api/competitors/') && req.method==='POST' && origin==='http://'+authority){
+        const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>20000)return send(413,{error:'请求过大'});chunks.push(chunk);}
+        const input=JSON.parse(Buffer.concat(chunks).toString('utf8')),action=req.url.slice('/api/competitors/'.length);
+        if(action==='config')return send(200,await competitors.saveKeys(input));
+        if(action==='import-legacy')return send(200,await competitors.importLegacy());
+        if(action==='account')return send(200,await competitors.add(input));
+        if(action==='toggle')return send(200,await competitors.toggle(input.key,input.enabled));
+        if(action==='collect')return send(202,await competitors.collect(input.key,input.consent,input.includeArticleMetrics));
+      }
       if (req.url.startsWith('/api/ai/')) {
         const address = new URL(req.url, 'http://' + authority);
         const route = address.pathname.slice('/api/ai/'.length);
@@ -347,6 +360,7 @@ async function start(directory, port = 18765, options = {}) {
   });
   authority = host + ':' + server.address().port;
   server.once('close', () => ai.close());
+  server.once('close', () => competitors.close());
   const scheduleTimer = setInterval(() => tickSchedule().catch(() => {}), 15000);
   scheduleTimer.unref();
   server.once('close', () => clearInterval(scheduleTimer));

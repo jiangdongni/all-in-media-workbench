@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ALL IN 自媒体数据聚合平台</title><script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/ai.js" defer></script>
+  <title>ALL IN 自媒体数据聚合平台</title><script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/ai-report-text.js" defer></script><script src="/ai.js" defer></script><script src="/competitors.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -10,6 +10,8 @@
     <nav aria-label="工作台">
       <button id="overview" type="button" aria-current="page">数据总览</button>
       <button id="content" type="button">各平台数据</button>
+      <button id="competitors" type="button">同行观察</button>
+      <button id="review" type="button">数据复盘</button>
       <button id="connections" type="button">数据接入</button>
     </nav>
     <section class="sidebar-connections" aria-labelledby="platform-status-heading">
@@ -34,7 +36,7 @@
             <label><span class="sr-only">发布截止日</span><input id="export-to" type="date" aria-label="发布截止日"></label>
             <button id="clear-dates" class="text-button" type="button" hidden>清除</button>
           </div>
-          <div class="actions"><button id="ai-open" type="button" hidden>AI 复盘</button><button id="export" class="export-button" type="submit">导出 CSV</button></div>
+          <div class="actions"><button id="ai-open" type="button" hidden>数据复盘 ↗</button><button id="export" class="export-button" type="submit">导出 CSV</button></div>
         </form>
     <p id="notice" role="status"></p>
     <section id="sync-progress" class="connection-card" hidden aria-label="本轮同步进度">
@@ -146,11 +148,11 @@
         </div>
       </section>
     </section>
-  </main>
-  <dialog id="ai-dialog" aria-labelledby="ai-title">
-    <div class="ai-dialog-heading"><div><h2 id="ai-title">AI 复盘</h2><p id="ai-scope"></p></div><button id="ai-close" type="button" aria-label="关闭 AI 复盘">关闭</button></div>
+
+  <section id="review-panel" hidden><div class="review-filters"><p class="batch-intro">四个平台 · 同一日期范围</p><label>搜索作品<input id="review-search" type="search" placeholder="输入标题（可选）"></label></div><div id="ai-dialog" aria-labelledby="ai-title">
+    <div class="ai-dialog-heading"><div><h2 id="ai-title">看懂表现，决定下一步</h2><p id="ai-scope"></p></div><button id="ai-close" type="button">查看作品明细 ↗</button></div>
     <div class="ai-dialog-body">
-      <p class="ai-note">先预览数据，再手动发送。分析的是筛选作品最近采到的累计表现，不是所选日期内新增的播放量。关闭此窗口不会中止已开始的生成。</p>
+      <p class="ai-note">复盘顺序：① 同步最新数据 → ② 核对并确认 → ③ 生成各平台报告。仅查看历史报告不会自动同步或调用模型。</p><p id="review-task" class="review-scope-note" role="status" hidden></p><div id="review-empty" hidden></div><section id="review-live" class="ai-section" hidden></section><article id="ai-report" class="ai-section" hidden></article><details class="ai-section review-create" open><summary>生成四平台复盘 / 查看历史</summary><h3>一次生成，四个平台分别复盘</h3><p class="ai-note">先选发布日期，再点「同步最新数据并预览」。工作台会唤起 Edge 采集，核对本期指标更新时间，再让你确认生成。同步失败或数据未更新的平台会暂停，不用旧数据凑报告。</p>
       <details id="ai-config-panel" class="ai-section"><summary>模型配置</summary>
         <form id="ai-config-form" class="ai-form">
           <p>填写支持聊天接口、Bearer 密钥鉴权的模型服务。地址需为完整聊天接口（例如以 /chat/completions 结尾）；不支持只填服务首页。</p>
@@ -166,17 +168,20 @@
         <label>主要受众<textarea id="ai-audience" maxlength="400" rows="2" placeholder="例如：工厂负责人、设备采购和技术人员"></textarea></label>
         <label>本轮希望解决的问题<textarea id="ai-goal" maxlength="400" rows="2" placeholder="例如：找出值得持续更新的主题，分别关注播放、收藏与分享"></textarea></label>
       </div></details>
-      <div class="ai-toolbar"><button id="ai-preview" class="primary" type="button">预览本次数据</button><button id="ai-history-refresh" type="button">刷新报告历史</button></div>
+      <div class="ai-toolbar"><button id="ai-preview" class="primary" type="button">同步最新数据并预览</button><button id="ai-history-refresh" type="button">刷新报告历史</button></div>
       <p id="ai-status" role="status" aria-live="polite"></p>
       <section id="ai-preview-panel" class="ai-section" hidden><h3>发送前确认</h3><p id="ai-destination"></p><p id="ai-preview-summary"></p>
-        <div id="ai-preview-facts"></div><ul id="ai-preview-warnings"></ul>
+        <div id="ai-preview-facts"></div><details><summary>查看数据口径、跳过原因与限制</summary><ul id="ai-preview-warnings"></ul></details>
         <details><summary>查看将发送的完整数据</summary><pre id="ai-payload"></pre></details>
         <label class="setting-check"><input id="ai-consent" type="checkbox">我确认将以上数据发送到所列服务，使用该模型的 API 额度</label>
-        <button id="ai-generate" class="primary" type="button" disabled>发送并生成复盘</button>
+        <button id="ai-generate" class="primary" type="button" disabled>确认发送并生成全部报告</button>
       </section>
-      <section class="ai-section"><h3>当前账号的报告历史</h3><p class="ai-note">报告保留生成时的数据和依据，后续同步不会改写旧报告。列表显示最近 50 份。</p><div id="ai-history"></div></section>
-      <article id="ai-report" class="ai-section" hidden></article>
+      <section class="ai-section"><h3>各平台的报告历史</h3><p class="ai-note">报告保留生成时的数据和依据，后续同步不会改写旧报告。每个账号显示最近 50 份。</p><div id="ai-history"></div></section>
+      </details>
+      <div id="review-platforms" class="batch-platforms"></div>
     </div>
-  </dialog>
+  </div></section>
+  <section id="competitors-panel" hidden></section>
+  </main>
 </body>
 </html>

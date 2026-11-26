@@ -1,6 +1,6 @@
 {
   "name": "creator-local-workbench",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "ALL IN 自媒体数据聚合平台",
   "private": true,
   "main": "desktop/main.js",

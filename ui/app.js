@@ -359,20 +359,30 @@ function renderSync() {
 function render() {
   renderAutomation();
   $('ai-open').hidden = view !== 'content';
+  $('sync').hidden=view==='competitors';
   renderSync();
   const range = publicationRange();
-  for (const key of ['overview', 'content', 'connections']) {
+  for (const key of ['overview', 'content', 'review', 'connections', 'competitors']) {
     $(key).setAttribute('aria-current', key === view ? 'page' : 'false');
   }
   $('overview-panel').hidden = view !== 'overview';
   $('dashboard').hidden = view !== 'content';
-  $('export-form').hidden = view === 'connections';
+  $('export-form').hidden = view==='connections';
   $('export').hidden = view !== 'content';
   $('clear-dates').hidden = !range.active;
   $('export-from').setAttribute('aria-invalid', String(range.invalid));
   $('export-to').setAttribute('aria-invalid', String(range.invalid));
   $('date-error').hidden = view === 'connections' || !range.invalid;
   $('connections-panel').hidden = view !== 'connections';
+  $('review-panel').hidden = view !== 'review';
+  $('competitors-panel').hidden=view!=='competitors';
+  if(view==='competitors'){$('heading').textContent='同行观察';$('summary').textContent='第三方数据与自有后台数据分别存档';window.WorkbenchCompetitors?.open();return;}
+  if (view === 'review') {
+    $('heading').textContent = '数据复盘';
+    $('summary').textContent = '用图表发现重点，用有依据的建议安排下一批内容';
+    window.WorkbenchReviewPage?.open();
+    return;
+  }
   if (view === 'overview') {
     $('heading').textContent = '数据总览';
     renderOverview(range);
@@ -579,6 +589,8 @@ $('series').onchange = detail;
 window.addEventListener('workbench-theme-change', () => { if (view === 'content') detail(); });
 $('overview').onclick = () => showView('overview');
 $('content').onclick = () => showView('content');
+$('competitors').onclick=()=>showView('competitors');
+$('review').onclick = () => showView('review');
 $('connections').onclick = () => showView('connections');
 $('mcp-config-show').onclick = async () => {
   try {
@@ -634,6 +646,7 @@ async function refresh() {
     if (syncSubmitting) next.sync = data.sync;
     if (JSON.stringify(next) !== JSON.stringify(data)) { data = next; render(); }
     else renderSync();
+    window.WorkbenchReviewPage?.followLink();
   } catch (error) { $('notice').textContent = '无法读取本地数据 · ' + error.message; }
 }
 refresh();
