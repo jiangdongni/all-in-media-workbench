@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ALL IN 自媒体数据连接器",
-  "version": "0.1.38",
+  "version": "0.1.39",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",

@@ -51,6 +51,19 @@
       <div id="overview-platforms" class="overview-grid"></div>
     </section>
     <section id="connections-panel" hidden>
+      <section class="connection-card">
+        <h2>在线只读看板</h2>
+        <p>开启后，自有账号和同行的作品标题、链接、发布时间与指标会发布到看板，任何拿到链接的人都能查看。不会发布密钥、连接码或 AI 报告。</p>
+        <form id="share-form">
+          <label class="setting-check"><input id="share-enabled" type="checkbox"> 自动更新在线看板</label>
+          <label>看板地址 <input id="share-url" type="url" placeholder="https://你的看板.chatgpt.site" required></label>
+          <label>上传密钥 <input id="share-secret" type="password" autocomplete="new-password" placeholder="已配置后可留空"></label>
+          <button type="submit">保存看板设置</button>
+          <button id="share-publish" type="button">立即更新看板</button>
+        </form>
+        <p id="share-status" role="status"></p>
+        <p>工作台运行时每 30 秒检查本机数据，有变化才上传。电脑关闭后，网页仍显示最后发布的数据和时间。</p>
+      </section>
       <section class="connection-card automation-card">
         <h2>自动采集与开机启动</h2>
         <p>设置好后，工作台会按时唤起 Edge 采集，不用一直开着浏览器。</p>

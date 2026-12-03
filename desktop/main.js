@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, safeStorage } = require('electron');
+const { app, BrowserWindow, dialog, safeStorage, net } = require('electron');
 const { start } = require('./server');
 const { createEdgeWakeup, openEdge } = require('./edge-launcher');
 const { createStartup } = require('./startup');
@@ -10,6 +10,7 @@ else {
   app.whenReady().then(async () => {
     const { url } = await start(dataArgument ? dataArgument.slice('--data-dir='.length) : app.getPath('userData'), 18765, {
       aiSecrets: createAiSecrets(safeStorage),
+      shareRequest: (url, init) => net.fetch(url, init),
       startup: createStartup(app),
       ensureConnectorBrowser: createEdgeWakeup()
     });

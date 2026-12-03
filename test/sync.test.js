@@ -228,4 +228,11 @@ test('sidebar keeps platform login failures visible after the transient sync pan
   context.data.sync = { requestedAt: now, receivedAt: now, reports: {} };
   assert.equal(vm.runInContext("platformConnection('douyin').label", context), '正在采集');
 });
+test('a legacy page-activation interruption is distinct from login and connection failures in the sidebar',async()=>{
+ const source=await fs.readFile(path.join(__dirname,'../ui/app.js'),'utf8'),now=Date.now();
+ const context=vm.createContext({data:{status:[],sync:{requestedAt:now,completedAt:now,reports:{channels:{state:'unreachable',account:true,savedCount:20,error:'采集页已由你接管，已停止自动操作并保留页面',at:now}}}}});
+ vm.runInContext(source.slice(source.indexOf('function platformConnection('),source.indexOf('function renderPlatformConnections(')),context);
+ assert.equal(vm.runInContext("platformConnection('channels').label",context),'数据已保存，页面已保留');
+ assert.equal(vm.runInContext("platformConnection('channels').kind",context),'warning');
+});
 

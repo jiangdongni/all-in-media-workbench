@@ -229,6 +229,8 @@ function platformConnection(key, now = Date.now()) {
   if (source?.state === 'setup') return { kind: 'warning', label: '需要建立连接', at, detail: source.error };
   if (source?.state === 'login') return { kind: 'error', label: '需要登录', at, detail: source.error || '请重新登录平台后台' };
   if (source?.state === 'verification') return { kind: 'warning', label: '等待验证', at, detail: source.error || '请打开平台后台完成验证' };
+  if (/接管/.test(source?.error || '')) return {kind:'warning',label:source.account&&source.savedCount>0?'数据已保存，页面已保留':'页面已保留，待继续采集',at,detail:source.account&&source.savedCount>0?'本轮已保存 '+source.savedCount+' 条作品；打开页面不代表登录失效，请重新同步继续采集。':'旧连接器因页面被打开而停止本轮采集；请重载新版连接器后重新同步。'};
+  if (source?.state==='waiting' && source?.error) return {kind:'warning',label:'等待采集完成',at,detail:source.error};
   if (source?.error) return { kind: 'error', label: '连接异常', at, detail: source.error };
   if (source?.dataKind === 'metadata-only') return { kind: 'warning', label: '仅列表已更新', at, detail: '本轮只更新作品列表，统计指标尚未更新，已有指标保留原采集时间' };
   if (source?.dataKind === 'partial-metrics') return { kind: 'warning', label: '部分指标待更新', at, detail: '本轮只更新已读取的指标，缺少的指标保留原采集时间' };
@@ -389,6 +391,7 @@ function render() {
     return;
   }
   if (view === 'connections') {
+    loadShare();
     $('heading').textContent = '数据接入';
     $('summary').textContent = '同步在本机完成';
     $('statuses').replaceChildren(...Object.entries(data.platforms).flatMap(([key, value]) => {
@@ -651,3 +654,11 @@ async function refresh() {
 }
 refresh();
 setInterval(refresh, 4000);
+let shareLoaded = false;
+function showShare(s) {
+  $('share-status').textContent = s.lastError || (s.lastSuccess ? '最近发布 ' + when(s.lastSuccess) + ' · ' + s.workCount + ' 条作品' : s.enabled ? '已开启，等待首次上传' : '自动更新已关闭');
+  if (!shareLoaded) { $('share-enabled').checked=s.enabled; $('share-url').value=s.url; $('share-secret').placeholder=s.hasKey?'已安全保存，留空保持原密钥':'首次配置请填写上传密钥'; shareLoaded=true; }
+}
+async function loadShare() { try { showShare(await api('share')); } catch (e) { $('share-status').textContent=e.message; } }
+$('share-form').onsubmit=async e=>{e.preventDefault();try{const s=await api('share/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:$('share-enabled').checked,url:$('share-url').value,secret:$('share-secret').value})});$('share-secret').value='';shareLoaded=false;showShare(s);}catch(e){$('share-status').textContent=e.message;}};
+$('share-publish').onclick=async()=>{const b=$('share-publish');b.disabled=true;$('share-status').textContent='正在发布…';try{showShare(await api('share/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}));}catch(e){$('share-status').textContent=e.message;}finally{b.disabled=false;}};

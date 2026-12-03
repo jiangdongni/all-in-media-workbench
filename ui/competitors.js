@@ -1,5 +1,6 @@
 (function(){
   let loading=false,state=null,poll,activePeer='',peerGroups={};
+  let updating=false,updateResults=[],updatePeer='';
   try{peerGroups=JSON.parse(localStorage.getItem('all-in-peer-groups')||'{}');if(!peerGroups||Array.isArray(peerGroups)||typeof peerGroups!=='object')peerGroups={};activePeer=localStorage.getItem('all-in-active-peer')||'';}catch{}
   const peerName=a=>peerGroups[a.key] || a.group || ({'伊之密注塑机':'伊之密'})[a.name] || a.name;
   const saveGroup=(key,name)=>{peerGroups[key]=name;localStorage.setItem('all-in-peer-groups',JSON.stringify(peerGroups));};
@@ -15,6 +16,35 @@
   }
   function field(form,label,type='text'){const wrap=element('label',label),input=element('input');input.type=type;wrap.append(input);form.append(wrap);return input;}
   async function action(fn){try{message.textContent='处理中…';await fn();await load();message.textContent='已完成。';}catch(error){message.textContent=error.message;}}
+  async function updatePeerData(accounts,includeArticleMetrics){
+    if(updating||state.job?.state==='running')return;
+    const targets=accounts.filter(a=>a.enabled);
+    updating=true;updatePeer=activePeer;
+    updateResults=targets.map(a=>({key:a.key,label:(data.platforms[a.platform]?.name||a.platform)+' · '+a.name,status:'等待更新'}));
+    clearTimeout(poll);draw();
+    try{
+      for(const row of updateResults){
+        row.status='正在请求接口…';draw();
+        try{
+          const started=await post('collect',{key:row.key,consent:true,includeArticleMetrics});
+          const jobId=started.job?.id;
+          if(!jobId)throw Error('接口未返回采集任务，已停止本轮更新');
+          const deadline=Date.now()+12*60*1000;
+          for(;;){
+            state=await api('competitors');const job=state.job;
+            if(job?.id!==jobId)throw Error('采集任务已变化，请查看账号的最近采集时间');
+            if(job.state!=='running'){
+              row.status=job.state==='completed'?'已更新 '+job.count+' 条 · '+job.requests+' 次请求'+(job.metricFailures?' · '+job.metricFailures+' 篇文章指标未更新':'')+' · '+(job.note||''):'更新失败：'+(job.error||'任务中断');break;
+            }
+            row.status='正在采集 · 已请求 '+job.requests+' 次';if(view==='competitors')draw();
+            if(Date.now()>deadline)throw Error('等待超时；任务可能仍在执行，请查看最近采集状态');
+            await new Promise(resolve=>setTimeout(resolve,2000));
+          }
+        }catch(error){row.status=error.message;break;}
+        if(view==='competitors')draw();
+      }
+    }finally{for(const row of updateResults)if(row.status==='等待更新')row.status='本轮未执行，请重新发起更新';updating=false;await load();}
+  }
   function overviewCards(accounts){
     const grid=element('div');grid.className='overview-grid peer-overview';
     for(const owner of accounts){
@@ -46,6 +76,16 @@
     host.replaceChildren();$('summary').textContent=activePeer+' · '+accounts.length+' 个平台账号 · '+accounts.reduce((n,a)=>n+publishedInRange(Object.values(a.items),publicationRange()).length,0)+' 条符合日期的作品';
     const tabs=element('div');tabs.className='platform-tabs peer-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','选择同行');
     for(const name of names){const tab=button(name,()=>selectPeer(name));tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(name===activePeer));tab.onclick=()=>selectPeer(name);tabs.append(tab);}host.append(tabs);const info=element('p','第三方接口数据 · 指标按所选作品的累计值汇总 · 未获取不计为零');info.className='ai-note';host.append(info,message);
+    const updateBar=element('section');updateBar.className='ai-section peer-update-bar';
+    updateBar.append(element('h2','更新同行数据'),element('p','「同步数据」更新自有账号；这里单独更新当前同行的所有已启用平台。会使用供应商 API 额度，每个账号最多 12 次请求，不自动重试。仅更新接口首页最近作品，不补抓全部历史。'));
+    const consentLabel=element('label'),consentCheck=element('input');consentCheck.type='checkbox';consentLabel.append(consentCheck,document.createTextNode(' 允许本次使用接口额度'));
+    const extraLabel=element('label'),extraCheck=element('input');extraCheck.type='checkbox';extraCheck.checked=true;extraLabel.append(extraCheck,document.createTextNode(' 同时更新公众号前 10 篇文章的阅读／互动指标（每个公众号增加最多 10 次请求）'));
+    const updateButton=button(updating?'正在更新 '+updatePeer+'…':'更新 '+activePeer+' 的同行数据',()=>{if(!consentCheck.checked){message.textContent='请先勾选「允许本次使用接口额度」。';return;}updatePeerData(accounts,extraCheck.checked).catch(e=>{message.textContent=e.message;});});
+    updateButton.disabled=updating||state.job?.state==='running'||!accounts.some(a=>a.enabled);consentCheck.disabled=extraCheck.disabled=updating;
+    updateBar.append(consentLabel,extraLabel,updateButton);
+    if(updateResults.length){updateBar.append(element('h3',updatePeer+' · 本轮更新结果'));const results=element('ul');results.setAttribute('aria-live','polite');for(const row of updateResults)results.append(element('li',row.label+'：'+row.status));updateBar.append(results);}
+    if(updating)updateBar.append(element('p','请保持工作台窗口打开，平台会按顺序更新。'));
+    host.append(updateBar);
     const setup=element('details');setup.className='ai-section';setup.append(element('summary','管理关注账号与采集'));
     setup.append(element('p','导入旧项目只迁移同行账号和加密密钥，不调用供应商，也不扣采集额度。'));
     const migrate=button('导入旧项目的同行账号与接口配置',()=>action(()=>post('import-legacy',{})));migrate.disabled=!state.legacyAvailable||state.job?.state==='running';setup.append(migrate);
@@ -59,7 +99,7 @@
       const grouping=element('div'),groupInput=element('input');groupInput.value=peerName(a);groupInput.setAttribute('aria-label',a.name+'所属同行');grouping.append(groupInput,button('修改所属同行',()=>{if(!groupInput.value.trim())return;saveGroup(a.key,groupInput.value.trim());draw();}));card.append(grouping);
       const consent=element('label','本次允许使用供应商额度（最多 12 次请求，不自动重试）'),check=element('input');check.type='checkbox';consent.prepend(check);card.append(consent);
       const extra=element('input');extra.type='checkbox';if(a.platform==='wechat'){const label=element('label','额外获取前 10 篇文章的阅读／互动指标（增加最多 10 次请求）');label.prepend(extra);card.append(label);}
-      const collect=button('采集此账号',()=>{if(!check.checked){message.textContent='请先确认本次接口额度使用。';return;}action(async()=>{await post('collect',{key:a.key,consent:true,includeArticleMetrics:extra.checked});message.textContent='采集已启动，请稍候。';});});collect.disabled=!a.enabled||job?.state==='running';card.append(collect,button(a.enabled?'暂停关注':'恢复关注',()=>action(()=>post('toggle',{key:a.key,enabled:!a.enabled}))),button('查看作品',()=>showWorks(a.key)));cards.append(card);
+      const collect=button('采集此账号',()=>{if(!check.checked){message.textContent='请先确认本次接口额度使用。';return;}action(async()=>{await post('collect',{key:a.key,consent:true,includeArticleMetrics:extra.checked});message.textContent='采集已启动，请稍候。';});});collect.disabled=updating||!a.enabled||job?.state==='running';card.append(collect,button(a.enabled?'暂停关注':'恢复关注',()=>action(()=>post('toggle',{key:a.key,enabled:!a.enabled}))),button('查看作品',()=>showWorks(a.key)));cards.append(card);
     }setup.append(element('h3','按账号采集'),cards);
     host.append(element('h2',activePeer+' · 数据总览'),overviewCards(accounts),element('h2','各平台数据'));
     for(const owner of accounts)renderWorks(owner);
@@ -74,6 +114,6 @@
       for(const f of fields){const metric=item.metrics[f],cell=element('td',metric?number.format(metric.value):'未获取');cell.title=metric?'来源字段：'+metric.sourceField+' · 采集于 '+when(metric.capturedAt):'接口未返回';row.append(cell);}row.append(element('td',when(item.capturedAt)));body.append(row);
     }table.append(body);const scroll=element('div');scroll.className='table-scroll';scroll.append(table);section.append(scroll,element('p','本表仅为已保存的接口结果，不代表账号全部历史。每项指标的采集时间可在数值上悬停查看。'));
   }
-  async function load(){state=await api('competitors');if(view!=='competitors')return;draw();clearTimeout(poll);if(state.job?.state==='running')poll=setTimeout(()=>load().catch(e=>{message.textContent=e.message;}),2000);}
+  async function load(){state=await api('competitors');if(view!=='competitors')return;draw();clearTimeout(poll);if(state.job?.state==='running'&&!updating)poll=setTimeout(()=>load().catch(e=>{message.textContent=e.message;}),2000);}
   window.WorkbenchCompetitors={open:async()=>{if(loading)return;loading=true;try{await load();}catch(error){host.replaceChildren(element('p','同行观察服务暂不可用，请退出并重新打开工作台以加载新功能。'+error.message));}finally{loading=false;}}};
 })();

@@ -55,15 +55,17 @@
       const job = { id: crypto.randomUUID(), platform, accountId: '', ids: new Set(), metrics: new Set(), fields: new Map(), lastWrite: 0,
         startedAt: Date.now(), takenOver: false, removed: false, error: '', state: 'waiting' };
       let tab;
-      const report = (state, error = '') => ({ platform, state, account: Boolean(job.accountId), count: job.ids.size,
+      const report = (state, error = '') => {job.resultState=state;job.resultError=error;return ({ platform, state, account: Boolean(job.accountId), count: job.ids.size,
         metricWorks: job.metrics.size, completeMetricWorks: completeMetrics(job),
         dataKind: job.ids.size && !job.metrics.size ? 'metadata-only' : completeMetrics(job) < job.ids.size ? 'partial-metrics' : 'metrics',
-        error, mode: 'managed' });
+        error, mode: 'managed' });};
       async function ownTab() {
         if (job.removed) throw new Error('后台采集页已关闭');
         const current = await chrome.tabs.get(tab.id);
         if (!current) throw new Error('后台采集页已关闭');
-        if (job.takenOver || current.active) throw new Error('采集页已由你接管，已停止自动操作并保留页面');
+        // Activation only transfers control of navigation/closing. Reading this
+        // page and accepting its verified account data remain safe.
+        if(current.active)job.takenOver=true;
         if (job.error) throw new Error(job.error);
         return current;
       }
@@ -88,18 +90,21 @@
         await chrome.storage.session.set({ [key(tab.id)]: { id: job.id, platform } });
 
         if (platform === 'wechat' && !destination.searchParams.has('token')) {
+          let loginStable=0;
           for (let attempt = 0; attempt < 30; attempt++) {
             await pause(500);
             const current = await ownTab();
             const url = new URL(current.url || current.pendingUrl || entry);
             if (url.origin !== destination.origin) return report('login', '公众号需要重新登录，请从数据接入打开后台处理');
             if (url.searchParams.get('token')) {
+              if(job.takenOver || current.active)return report('waiting','公众号已登录，页面已保留；请进入发表记录后重新同步');
               destination.searchParams.set('token', url.searchParams.get('token'));
               destination.searchParams.set('lang', 'zh_CN');
               await chrome.tabs.update(tab.id, { url: taskUrl(destination.href), active: false });
               break;
             }
-            if (current.status === 'complete' && url.pathname === '/') return report('login', '公众号需要重新登录，请从数据接入打开后台处理');
+            loginStable=current.status==='complete'&&!current.pendingUrl&&url.pathname==='/'?loginStable+1:0;
+            if(loginStable>=4)return report('login','公众号需要重新登录，已保留登录页面；完成登录后重新同步');
           }
         }
 
@@ -138,7 +143,9 @@
         if (tab?.id) {
           // Reclaim our inactive page on completion or failure. Never touch a
           // user tab or a page the user has activated or navigated away from.
-          if (!job.takenOver && !job.removed) {
+          const successful=['partial','synced'].includes(job.resultState)&&!job.resultError&&Boolean(job.accountId)
+            && (job.resultState==='synced'&&!job.ids.size || job.ids.size>0&&completeMetrics(job)===job.ids.size);
+          if (successful && !job.takenOver && !job.removed) {
             try {
               const saved = await chrome.storage.session.get(key(tab.id));
               const current = await chrome.tabs.get(tab.id);

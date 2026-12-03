@@ -7,6 +7,7 @@ const platforms = require('../edge/metrics');
 const { handleMcp } = require('./mcp');
 const { createReviewService } = require('./ai-review');
 const { createCompetitorService } = require('./competitors');
+const { createShareService } = require('./share');
 const { intervals, settings: scheduleSettings, createScheduler } = require('./scheduler');
 
 const host = '127.0.0.1';
@@ -114,6 +115,7 @@ async function start(directory, port = 18765, options = {}) {
   }
   const ai = createReviewService(directory, { getStore: () => store, secrets: options.aiSecrets, request: options.aiRequest });
   const competitors = createCompetitorService(directory,{secrets:options.aiSecrets,request:options.competitorRequest});
+  const share = createShareService(directory,{getStore:()=>store,getCompetitors:()=>competitors.dashboard(),secrets:options.aiSecrets,request:options.shareRequest});
   let revision = 0;
   let connectorSeenAt = 0;
   let connectorVersion = '', connectorMode = '';
@@ -176,6 +178,13 @@ async function start(directory, port = 18765, options = {}) {
       return send(401, { error: '请在扩展中输入工作台连接码' });
     }
     try {
+      if(req.url==='/api/share' && req.method==='GET')return send(200,share.publicConfig());
+      if(req.url.startsWith('/api/share/') && req.method==='POST' && origin==='http://'+authority){
+        const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>16000)return send(413,{error:'请求过大'});chunks.push(chunk);}
+        const input=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}');
+        if(req.url==='/api/share/config')return send(200,await share.save(input));
+        if(req.url==='/api/share/publish')return send(200,await share.publish(true));
+      }
       if(req.url==='/api/competitors' && req.method==='GET')return send(200,competitors.dashboard());
       if(req.url.startsWith('/api/competitors/') && req.method==='POST' && origin==='http://'+authority){
         const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>20000)return send(413,{error:'请求过大'});chunks.push(chunk);}
@@ -361,6 +370,7 @@ async function start(directory, port = 18765, options = {}) {
   authority = host + ':' + server.address().port;
   server.once('close', () => ai.close());
   server.once('close', () => competitors.close());
+  server.once('close', () => share.close());
   const scheduleTimer = setInterval(() => tickSchedule().catch(() => {}), 15000);
   scheduleTimer.unref();
   server.once('close', () => clearInterval(scheduleTimer));

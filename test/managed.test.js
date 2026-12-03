@@ -24,7 +24,7 @@ function harness(options = {}) {
       query: async () => [...tabs.values()],
       get: async id => {
         const tab = tabs.get(id);
-        if (tab && options.wechatToken === false && new URL(tab.url).hostname === 'mp.weixin.qq.com' && new URL(tab.url).pathname === '/') {
+        if (tab && options.wechatToken === false && !options.wechatLogin && new URL(tab.url).hostname === 'mp.weixin.qq.com' && new URL(tab.url).pathname === '/') {
           tab.url = 'https://mp.weixin.qq.com/cgi-bin/home?token=fresh-session';
         }
         return tab;
@@ -48,7 +48,7 @@ function harness(options = {}) {
         const platform = Object.keys(pages).find(key => new URL(pages[key]).origin === url.origin);
         const count = counts[id] = (counts[id] || 0) + 1;
         if (platform === options.takeover && count === 1) { tab.active = true; activated({ tabId: id }); }
-        const state = platform === options.login ? 'login' : 'partial';
+        const state = platform === options.login ? 'login' : platform===options.verification?'verification':'partial';
         const account = state === 'login' ? null : { id: platform + (platform === options.switchAccount && count > 1 ? '-different' : '-own') };
         const names = { douyin: ['plays', 'likes', 'comments', 'shares', 'favorites'],
           xiaohongshu: ['noteViews', 'likes', 'comments', 'shares', 'favorites'],
@@ -76,7 +76,8 @@ function harness(options = {}) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../edge/managed.js'), 'utf8'), context);
   return { context, tabs, captured, created, removed, updated,
     run: () => context.WorkbenchManaged.run({ pages, createTab: async url => {
-      const tab = { id: nextId++, url, active: false, status: 'complete' };
+      const platform=Object.keys(pages).find(key=>new URL(pages[key]).origin===new URL(url).origin);
+      const tab = { id: nextId++, url, active: platform===options.frontmost, status: 'complete' };
       tabs.set(tab.id, tab); created.push(tab); return tab;
     } }) };
 }
@@ -107,15 +108,31 @@ test('collection waits for delayed play counts rather than stopping after the fi
   assert.equal(result.closed, 4);
 });
 
-test('a user activation stops automatic collection and preserves the page', async () => {
+test('opening a managed page keeps reading logged-in data and preserves the page without reporting a connection error', async () => {
   const h = harness({ takeover: 'channels' });
   const result = await h.run();
   const report = result.reports.find(report => report.platform === 'channels');
-  assert.match(report.error, /接管/);
+  assert.equal(report.error, '');
+  assert.equal(report.state,'partial');assert.equal(report.count,1);assert.equal(report.completeMetricWorks,1);
   const page = h.created.find(tab => new URL(tab.url).hostname === 'channels.weixin.qq.com');
   assert(h.tabs.has(page.id));
   assert(!h.removed.includes(page.id));
   assert.equal(result.closed, 3);
+});
+test('an initially active logged-in page is not mistaken for a disconnected platform',async()=>{
+ const h=harness({frontmost:'douyin'});const result=await h.run(),report=result.reports.find(r=>r.platform==='douyin');
+ assert.equal(report.state,'partial');assert.equal(report.error,'');assert.equal(report.count,1);
+ const page=h.created.find(t=>new URL(t.url).hostname==='creator.douyin.com');assert(h.tabs.has(page.id));
+});
+test('login, verification and incomplete-metric pages survive automatic cleanup',async()=>{
+ const h=harness({wechatToken:false,wechatLogin:true,login:'xiaohongshu',verification:'douyin',metadata:'channels'});const result=await h.run();
+ assert.equal(result.reports.find(r=>r.platform==='wechat').state,'login');assert.equal(result.reports.find(r=>r.platform==='douyin').state,'verification');
+ assert.equal(result.closed,0);assert(h.created.every(t=>h.tabs.has(t.id)));assert.equal(h.updated.length,0);
+});
+test('an activated WeChat home page is retained without navigating it or declaring a login failure',async()=>{
+ const h=harness({wechatToken:false,frontmost:'wechat'});const result=await h.run();const report=result.reports.find(r=>r.platform==='wechat');
+ assert.equal(report.state,'waiting');assert.match(report.error,/已登录/);assert.equal(h.updated.length,0);
+ const page=h.created.find(t=>new URL(t.url).hostname==='mp.weixin.qq.com');assert(h.tabs.has(page.id));
 });
 
 test('account changes are rejected and metadata-only updates remain explicit', async () => {
